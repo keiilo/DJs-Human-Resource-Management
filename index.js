@@ -50,7 +50,9 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      // HTTPS-only cookie in production. COOKIE_SECURE=false lets a server without HTTPS yet
+      // (plain http://<ip>) keep users signed in.
+      secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
       maxAge: 1000 * 60 * 60 * 8
     }
   })

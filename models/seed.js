@@ -2,14 +2,21 @@
 // the standard departments and three default accounts, one for each role.
 // Runs on every start but only creates what is missing; it never changes an existing account
 // or its password. Set DEFAULT_ACCOUNTS=false in .env to stop creating the default accounts.
+// On a public server, set DEFAULT_ADMIN_PASSWORD / DEFAULT_STAFF_PASSWORD / DEFAULT_EMPLOYEE_PASSWORD
+// in .env before the first start, so the passwords written in the README do not work there.
 import bcrypt from "bcrypt";
 import { User, Employee, Department } from "./index.js";
 import { generateEmployeeCode } from "../utils/helpers.js";
 
+const passwordFor = (role, fallback) => {
+  const value = String(process.env[`DEFAULT_${role.toUpperCase()}_PASSWORD`] || "");
+  return value.length >= 8 ? value : fallback;
+};
+
 export const DEFAULT_ACCOUNTS = [
-  { role: "admin", name: "Administrator", email: "admin@djshrms.com", password: "Admin@2026" },
-  { role: "staff", name: "HR Staff", email: "staff@djshrms.com", password: "Staff@2026" },
-  { role: "employee", name: "Juan Dela Cruz", email: "employee@djshrms.com", password: "Employee@2026" }
+  { role: "admin", name: "Administrator", email: "admin@djshrms.com", password: passwordFor("admin", "Admin@2026") },
+  { role: "staff", name: "HR Staff", email: "staff@djshrms.com", password: passwordFor("staff", "Staff@2026") },
+  { role: "employee", name: "Juan Dela Cruz", email: "employee@djshrms.com", password: passwordFor("employee", "Employee@2026") }
 ];
 
 const DEFAULT_DEPARTMENTS = [
@@ -59,6 +66,8 @@ export const seedDefaults = async () => {
       role: account.role,
       employeeId: employee ? employee.id : null
     });
-    console.log(`  ➕ Default ${account.role} account: ${account.email} / ${account.password}`);
+    // A password set in .env is not printed (server logs are kept).
+    const shown = process.env[`DEFAULT_${account.role.toUpperCase()}_PASSWORD`] ? "(password from .env)" : account.password;
+    console.log(`  ➕ Default ${account.role} account: ${account.email} / ${shown}`);
   }
 };

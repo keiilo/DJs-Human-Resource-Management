@@ -46,7 +46,7 @@ const writeWaiting = (res, data) =>
   res.cookie(WAIT_COOKIE, Buffer.from(JSON.stringify(data)).toString("base64url"), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
     maxAge: RESET_LINK_MINUTES * 60 * 1000,
     path: "/"
   });

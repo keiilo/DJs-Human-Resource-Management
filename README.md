@@ -93,8 +93,9 @@ account for each role, so the system can be checked right away:
 
 The employee account is linked to the employee record **Juan Dela Cruz** (`EMP-0001` on a new
 database), so its dashboard, attendance, leave and payslip pages work. Existing accounts and
-passwords are never changed. For real use, change these passwords or set `DEFAULT_ACCOUNTS=false`
-in `.env`.
+passwords are never changed. On a public server, set `DEFAULT_ADMIN_PASSWORD`,
+`DEFAULT_STAFF_PASSWORD` and `DEFAULT_EMPLOYEE_PASSWORD` in `.env` before the first start, or set
+`DEFAULT_ACCOUNTS=false`. Deploying on AWS: see [DEPLOY-AWS.md](DEPLOY-AWS.md).
 
 With the default accounts, steps 2 and 3 are optional: `npm run dev` alone works on a default
 MySQL (user `root`, no password).
@@ -115,6 +116,9 @@ Settings are read from `.env` in the project folder. Values already set in the s
 | `HR_REST_DAYS` | `0` | Rest days, comma list from `0` (Sunday) to `6` (Saturday) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | *(empty)* | First administrator for `npm run migrate` |
 | `DEFAULT_ACCOUNTS` | `true` | `false` stops creating the default admin, staff and employee accounts |
+| `DEFAULT_ADMIN_PASSWORD`, `DEFAULT_STAFF_PASSWORD`, `DEFAULT_EMPLOYEE_PASSWORD` | *(README values)* | Own passwords for the default accounts on a new database (8+ characters) |
+| `NODE_ENV` | *(empty)* | `production` on a server |
+| `COOKIE_SECURE` | `true` in production | `false` keeps sign-in working on a server without HTTPS yet |
 
 Never commit `.env`; it is listed in `.gitignore`.
 
