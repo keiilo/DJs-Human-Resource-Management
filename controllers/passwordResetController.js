@@ -15,6 +15,7 @@ import bcrypt from "bcrypt";
 import { Op } from "sequelize";
 import { sequelize, User, PasswordReset } from "../models/index.js";
 import { asyncHandler, parseId } from "../utils/helpers.js";
+import { notifyRoles } from "../services/notify.js";
 
 export const RESET_LINK_MINUTES = 30;
 const WAIT_COOKIE = "hr_pw_reset";
@@ -118,6 +119,11 @@ export const forgotPasswordRequest = asyncHandler(async (req, res) => {
     });
     const reset = open ? await open.update(fresh) : await PasswordReset.create({ userId: user.id, ...fresh });
     requestId = reset.id;
+    await notifyRoles(["admin"], {
+      type: "password_request", title: "Forgot-password request",
+      detail: `${user.name} (${user.email}) is waiting for HR approval.`,
+      href: "/users#password-requests", icon: "settings", tone: "warning"
+    }, { except: user.id });
   }
 
   // The page looks the same whether or not the email has an account (it simply never gets

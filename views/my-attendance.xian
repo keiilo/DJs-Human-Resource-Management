@@ -24,10 +24,10 @@
           <p class="text-xs text-gray-500">{{employee.position}} · {{employee.department}}</p>
         </div>
         <div class="flex gap-2">
-          <form method="POST" action="/attendance/check-in">
+          <form method="POST" action="/attendance/check-in" data-confirm="Record your check-in time now?" data-confirm-title="Check in?" data-confirm-ok="Check in" data-confirm-tone="success">
             <button type="submit" class="rounded-xl bg-yellow-400 px-5 py-2.5 text-sm font-bold text-black hover:bg-yellow-300">Check In</button>
           </form>
-          <form method="POST" action="/attendance/check-out">
+          <form method="POST" action="/attendance/check-out" data-confirm="Record your check-out time now?" data-confirm-title="Check out?" data-confirm-ok="Check out" data-confirm-tone="info">
             <button type="submit" class="rounded-xl border border-white/10 px-5 py-2.5 text-sm font-semibold text-gray-200 hover:bg-white/5">Check Out</button>
           </form>
         </div>

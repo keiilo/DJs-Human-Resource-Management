@@ -26,7 +26,7 @@
         {{/unless}}
       {{/if}}
 
-      <form method="POST" action="/leaves/create" class="rounded-2xl border border-white/5 bg-[#171717] p-5 sm:p-6 space-y-4">
+      <form method="POST" action="/leaves/create" class="rounded-2xl border border-white/5 bg-[#171717] p-5 sm:p-6 space-y-4" data-confirm="Submit this leave request for review?" data-confirm-title="File leave?" data-confirm-ok="Submit" data-confirm-tone="success">
 
         {{#unless selfView}}
         <div>

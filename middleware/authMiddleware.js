@@ -1,4 +1,4 @@
-import { User } from "../models/index.js";
+import { User, Notification } from "../models/index.js";
 
 // Loads the logged-in user (fresh from MySQL) into req.user and res.locals.
 export const attachUser = (req, res, next) => {
@@ -8,11 +8,13 @@ export const attachUser = (req, res, next) => {
   res.locals.isLimited = false;
   res.locals.currentPath = req.path;
   res.locals.title = "DJs HRMS";
+  res.locals.unreadNotificationCount = 0;
+  res.locals.recentNotifications = [];
 
   if (!req.session || !req.session.userId) return next();
 
   User.findByPk(req.session.userId)
-    .then((user) => {
+    .then(async (user) => {
       if (!user) {
         return req.session.destroy(() => next());
       }
@@ -22,6 +24,12 @@ export const attachUser = (req, res, next) => {
       res.locals.isAdmin = role === "admin";
       res.locals.isStaff = role === "staff";
       res.locals.isLimited = !["admin", "staff"].includes(role);
+      const [unread, recent] = await Promise.all([
+        Notification.count({ where: { userId: user.id, readAt: null } }),
+        Notification.findAll({ where: { userId: user.id }, order: [["createdAt", "DESC"]], limit: 5 })
+      ]);
+      res.locals.unreadNotificationCount = unread;
+      res.locals.recentNotifications = recent.map((row) => row.toJSON());
       next();
     })
     .catch(next);

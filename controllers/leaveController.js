@@ -7,6 +7,7 @@ import {
   leaveDays,
   isValidDate
 } from "../utils/hr.js";
+import { notifyEmployee, notifyRoles } from "../services/notify.js";
 
 const yearRange = (year = new Date().getFullYear()) => [`${year}-01-01`, `${year}-12-31`];
 
@@ -207,7 +208,7 @@ export const leaveCreate = asyncHandler(async (req, res) => {
     return res.redirect("/leaves/create");
   }
 
-  await Leave.create({
+  const leave = await Leave.create({
     employeeId,
     type,
     startDate,
@@ -216,6 +217,15 @@ export const leaveCreate = asyncHandler(async (req, res) => {
     reason,
     status: "Pending"
   });
+
+  await notifyRoles(["admin", "staff"], {
+    type: "leave_filed",
+    title: "New leave request",
+    detail: `${type} leave was filed for ${startDate} to ${endDate}.`,
+    href: `/leaves?status=Pending&employeeId=${employeeId}`,
+    icon: "calendar",
+    tone: "warning"
+  }, { except: req.user.id });
 
   req.flash("success_msg", `Leave request submitted for ${days} day(s).`);
   res.redirect("/leaves");
@@ -250,6 +260,12 @@ export const leaveApprove = asyncHandler(async (req, res) => {
     remarks: String(req.body.remarks || "").trim() || leave.remarks
   });
 
+  await notifyEmployee(leave.employeeId, {
+    type: "leave_approved", title: "Leave approved",
+    detail: `Your ${leave.type} leave for ${leave.startDate} to ${leave.endDate} was approved.`,
+    href: "/leaves", icon: "calendar", tone: "success"
+  }, { except: req.user.id });
+
   req.flash("success_msg", `Approved ${employeeName(leave.employee)}'s ${leave.type} leave.`);
   res.redirect("/leaves");
 });
@@ -275,6 +291,12 @@ export const leaveReject = asyncHandler(async (req, res) => {
     reviewedAt: new Date(),
     remarks: String(req.body.remarks || "").trim() || null
   });
+
+  await notifyEmployee(leave.employeeId, {
+    type: "leave_rejected", title: "Leave rejected",
+    detail: `Your ${leave.type} leave for ${leave.startDate} to ${leave.endDate} was rejected.`,
+    href: "/leaves", icon: "calendar", tone: "danger"
+  }, { except: req.user.id });
 
   req.flash("success_msg", `Rejected ${employeeName(leave.employee)}'s ${leave.type} leave.`);
   res.redirect("/leaves");

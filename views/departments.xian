@@ -17,7 +17,7 @@
       {{> flash}}
 
       {{#if isAdmin}}
-      <form method="POST" action="/departments" class="rounded-2xl border border-white/5 bg-[#171717] p-5">
+      <form method="POST" action="/departments" class="rounded-2xl border border-white/5 bg-[#171717] p-5" data-confirm="Create this department?" data-confirm-title="Add department?" data-confirm-ok="Create" data-confirm-tone="success">
         <h3 class="font-bold mb-4">Create Department</h3>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <input name="name" required placeholder="Department name"
@@ -81,6 +81,7 @@
         </div>
         {{/each}}
       </div>
+      {{> pagination pagination=pagination label="department(s)"}}
 
     </section>
     {{> page-footer}}

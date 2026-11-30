@@ -1,4 +1,4 @@
-<form method="POST" action="{{formAction}}" class="space-y-6">
+<form method="POST" action="{{formAction}}" class="space-y-6" data-confirm="Save this employee record?" data-confirm-title="Save employee?" data-confirm-ok="Save" data-confirm-tone="success">
 
   <div class="rounded-2xl border border-white/5 bg-[#171717] p-5 sm:p-6">
     <h3 class="font-bold mb-5">Identity</h3>

@@ -73,6 +73,14 @@ import {
   dismissResetRequest
 } from "../controllers/passwordResetController.js";
 import { requireAuth, requireRole } from "../middleware/authMiddleware.js";
+import {
+  notificationList,
+  notificationOpen,
+  notificationToggle,
+  notificationDelete,
+  notificationsReadAll,
+  notificationsDeleteAll
+} from "../controllers/notificationController.js";
 
 const router = express.Router();
 
@@ -90,7 +98,15 @@ router.get("/forgot-password/status", forgotPasswordStatus);
 router.post("/forgot-password/cancel", forgotPasswordCancel);
 router.get("/reset-password/:token", resetPasswordPage);
 router.post("/reset-password/:token", resetPasswordSubmit);
-router.get("/logout", requireAuth, logoutUser);
+router.get("/logout", logoutUser);
+
+// NOTIFICATIONS (every query is scoped to the signed-in user)
+router.get("/notifications", requireAuth, notificationList);
+router.get("/notifications/:id/open", requireAuth, notificationOpen);
+router.post("/notifications/read-all", requireAuth, notificationsReadAll);
+router.post("/notifications/delete-all", requireAuth, notificationsDeleteAll);
+router.post("/notifications/:id/toggle", requireAuth, notificationToggle);
+router.post("/notifications/:id/delete", requireAuth, notificationDelete);
 
 // DASHBOARD
 router.get("/dashboard", requireAuth, dashboard);

@@ -1,8 +1,9 @@
 import { Op } from "sequelize";
-import { Payroll, Employee } from "../models/index.js";
+import { Payroll, Employee, Attendance, Leave } from "../models/index.js";
 import { asyncHandler, parseId, parseMoney, findEmployeeForUser, paginate } from "../utils/helpers.js";
-import { isValidDate } from "../utils/hr.js";
+import { isValidDate, eachDay, isRestDay, timeToMinutes } from "../utils/hr.js";
 import { startOfMonthISO, endOfMonthISO, localDateISO, monthEndISO } from "../utils/format.js";
+import { notifyEmployee } from "../services/notify.js";
 
 const PAYROLL_STATUSES = ["Draft", "Processed", "Paid"];
 
@@ -93,7 +94,39 @@ export const payrollCreate = asyncHandler(async (req, res) => {
     return res.redirect("/payroll");
   }
 
-  const netSalary = basicSalary + allowances + overtime - deductions;
+  const [attendance, approvedLeaves] = await Promise.all([
+    Attendance.findAll({ where: { employeeId, date: { [Op.between]: [periodStart, periodEnd] } } }),
+    Leave.findAll({
+      where: {
+        employeeId,
+        status: "Approved",
+        startDate: { [Op.lte]: periodEnd },
+        endDate: { [Op.gte]: periodStart }
+      }
+    })
+  ]);
+
+  const workingDays = [...eachDay(periodStart, periodEnd)].filter((day) => !isRestDay(day));
+  const dailyRate = basicSalary / Math.max(1, workingDays.length);
+  const lateMinutes = attendance.reduce((sum, row) => sum + Number(row.lateMinutes || 0), 0);
+  const lateDeduction = Number(((lateMinutes * dailyRate) / 480).toFixed(2));
+  const attendanceDays = attendance.filter((row) => row.status !== "Absent").length;
+  const paidLeaveDates = new Set();
+  approvedLeaves.filter((leave) => leave.type !== "Unpaid").forEach((leave) => {
+    const start = leave.startDate > periodStart ? leave.startDate : periodStart;
+    const end = leave.endDate < periodEnd ? leave.endDate : periodEnd;
+    for (const day of eachDay(start, end)) if (!isRestDay(day)) paidLeaveDates.add(day);
+  });
+  const overtimeMinutes = attendance.reduce((sum, row) => {
+    const checkIn = timeToMinutes(row.checkIn);
+    const checkOut = timeToMinutes(row.checkOut);
+    if (checkIn === null || checkOut === null || checkOut <= checkIn) return sum;
+    // A workday starts at 08:00 for overtime purposes; arriving early never adds overtime.
+    const worked = Math.max(0, checkOut - Math.max(checkIn, 8 * 60));
+    return sum + Math.max(0, worked - 480);
+  }, 0);
+  const grossPay = basicSalary + allowances + overtime;
+  const netSalary = grossPay - deductions - lateDeduction;
 
   const payroll = await Payroll.create({
     employeeId,
@@ -103,6 +136,12 @@ export const payrollCreate = asyncHandler(async (req, res) => {
     allowances,
     overtime,
     deductions,
+    grossPay,
+    lateMinutes,
+    lateDeduction,
+    attendanceDays,
+    paidLeaveDays: paidLeaveDates.size,
+    overtimeMinutes,
     netSalary,
     status,
     processedBy: req.user.id,
@@ -159,6 +198,17 @@ export const payrollUpdateStatus = asyncHandler(async (req, res) => {
     processedBy: req.user.id,
     paidAt: status === "Paid" ? payroll.paidAt || new Date() : null
   });
+
+  if (["Processed", "Paid"].includes(status)) {
+    await notifyEmployee(payroll.employeeId, {
+      type: `payslip_${status.toLowerCase()}`,
+      title: `Payslip ${status}`,
+      detail: `Your payslip for ${payroll.periodStart} to ${payroll.periodEnd} is now ${status}.`,
+      href: `/my-payslips/${payroll.id}`,
+      icon: "wallet",
+      tone: status === "Paid" ? "success" : "info"
+    }, { except: req.user.id });
+  }
 
   req.flash("success_msg", `Payroll marked as ${status}.`);
   res.redirect(`/payroll/${payroll.id}`);

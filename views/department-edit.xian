@@ -16,7 +16,7 @@
 
       {{> flash}}
 
-      <form method="POST" action="/departments/{{department.id}}/edit" class="rounded-2xl border border-white/5 bg-[#171717] p-5 sm:p-6 space-y-4">
+      <form method="POST" action="/departments/{{department.id}}/edit" class="rounded-2xl border border-white/5 bg-[#171717] p-5 sm:p-6 space-y-4" data-confirm="Save these department changes?" data-confirm-title="Update department?" data-confirm-ok="Save" data-confirm-tone="info">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Department Name *</label>
@@ -62,7 +62,7 @@
           <a href="/employees?department={{urlEncode department.name}}" class="text-xs text-yellow-400 hover:underline">Manage in directory →</a>
         </div>
 
-        <form method="POST" action="/departments/{{department.id}}/assign" class="flex flex-wrap items-end gap-3 border-b border-white/5 px-5 py-4">
+        <form method="POST" action="/departments/{{department.id}}/assign" class="flex flex-wrap items-end gap-3 border-b border-white/5 px-5 py-4" data-confirm="Assign this employee to the department?" data-confirm-title="Assign employee?" data-confirm-ok="Assign" data-confirm-tone="success">
           <div class="flex-1 min-w-[14rem]">
             <label class="block text-[10px] uppercase tracking-wider text-gray-500 mb-2">Assign an employee to this department</label>
             <select name="employeeId" required class="w-full rounded-xl border border-white/10 bg-[#0F0F0F] px-4 py-2.5 text-sm outline-none focus:border-yellow-400/60">

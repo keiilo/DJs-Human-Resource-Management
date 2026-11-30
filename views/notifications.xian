@@ -1,0 +1,54 @@
+{{> head}}
+
+<body class="min-h-screen bg-[#0A0A0A] text-white">
+<div class="flex flex-col md:flex-row min-h-screen">
+  {{> sidebar}}
+  <main class="flex-1 min-w-0 flex flex-col">
+    <header class="bg-[#111111] border-b border-yellow-500/20 px-6 py-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 class="text-xl md:text-2xl font-bold">Notifications</h2><p class="text-sm text-gray-500 mt-1">Updates saved for your account only.</p></div>
+        <div class="flex gap-2">
+          <form method="POST" action="/notifications/read-all" data-confirm="Mark every notification as read?" data-confirm-title="Mark all as read?" data-confirm-ok="Mark all" data-confirm-tone="info">
+            <button class="rounded-xl bg-blue-500/10 px-4 py-2.5 text-xs font-semibold text-blue-400 hover:bg-blue-500 hover:text-white">Mark all as read</button>
+          </form>
+          <form method="POST" action="/notifications/delete-all" data-confirm="All of your saved notifications will be permanently deleted." data-confirm-title="Delete all notifications?" data-confirm-ok="Delete all">
+            <button class="rounded-xl bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-400 hover:bg-red-500 hover:text-white">Delete all</button>
+          </form>
+        </div>
+      </div>
+    </header>
+    <section class="p-6 space-y-5">
+      {{> flash}}
+      <div class="flex gap-2">
+        <a href="/notifications" class="rounded-full px-4 py-2 text-xs font-semibold {{#if (eq filter "all")}}bg-yellow-400 text-black{{else}}bg-white/5 text-gray-400{{/if}}">All</a>
+        <a href="/notifications?filter=unread" class="rounded-full px-4 py-2 text-xs font-semibold {{#if (eq filter "unread")}}bg-yellow-400 text-black{{else}}bg-white/5 text-gray-400{{/if}}">Unread</a>
+      </div>
+      <div class="rounded-2xl border border-white/5 bg-[#171717] overflow-hidden">
+        <ul class="divide-y divide-white/5">
+          {{#each notifications}}
+          <li class="flex flex-col sm:flex-row sm:items-center gap-4 p-5 {{#unless readAt}}bg-yellow-400/5{{/unless}}">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full {{#if (eq tone "danger")}}bg-red-500/10 text-red-400{{else}}{{#if (eq tone "success")}}bg-green-500/10 text-green-400{{else}}{{#if (eq tone "warning")}}bg-orange-500/10 text-orange-400{{else}}bg-blue-500/10 text-blue-400{{/if}}{{/if}}{{/if}}">
+              <svg class="h-5 w-5" aria-hidden="true"><use href="#i-bell"></use></svg>
+            </span>
+            <a href="/notifications/{{id}}/open" class="min-w-0 flex-1">
+              <div class="flex items-center gap-2"><p class="font-semibold">{{title}}</p>{{#unless readAt}}<span class="h-2 w-2 rounded-full bg-yellow-400" title="Unread"></span>{{/unless}}</div>
+              <p class="mt-1 text-sm text-gray-400">{{detail}}</p><p class="mt-1 text-xs text-gray-600">{{formatDateTime createdAt}}</p>
+            </a>
+            <div class="flex gap-2">
+              <form method="POST" action="/notifications/{{id}}/toggle" data-confirm="Change the read status of this notification?" data-confirm-title="{{#if readAt}}Mark unread?{{else}}Mark read?{{/if}}" data-confirm-ok="Save" data-confirm-tone="info">
+                <button class="rounded-lg bg-white/5 px-3 py-2 text-xs text-gray-300 hover:bg-white/10">{{#if readAt}}Mark unread{{else}}Mark read{{/if}}</button>
+              </form>
+              <form method="POST" action="/notifications/{{id}}/delete" data-confirm="This notification will be permanently deleted." data-confirm-title="Delete notification?" data-confirm-ok="Delete">
+                <button class="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-400 hover:bg-red-500 hover:text-white">Delete</button>
+              </form>
+            </div>
+          </li>
+          {{else}}<li class="p-12 text-center text-sm text-gray-500">No notifications here.</li>{{/each}}
+        </ul>
+        {{> pagination pagination=pagination label="notification(s)"}}
+      </div>
+    </section>
+    {{> page-footer}}
+  </main>
+</div>
+{{> footer}}

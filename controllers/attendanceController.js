@@ -3,6 +3,7 @@ import { Attendance, Employee } from "../models/index.js";
 import { asyncHandler, parseId, findEmployeeForUser, paginate } from "../utils/helpers.js";
 import { ATTENDANCE_STATUSES, lateMinutesFor, checkInWindowProblem } from "../utils/hr.js";
 import { localDateISO, monthEndISO } from "../utils/format.js";
+import { notifyRoles } from "../services/notify.js";
 
 const buildRow = (employee, record) => ({
   employeeId: employee.id,
@@ -148,6 +149,14 @@ export const checkIn = asyncHandler(async (req, res) => {
 
   if (existing) await existing.update(payload);
   else await Attendance.create({ employeeId: employee.id, date, ...payload });
+
+  if (lateMinutes > 0) {
+    await notifyRoles(["admin", "staff"], {
+      type: "late_check_in", title: "Late check-in",
+      detail: `${employee.firstName} ${employee.lastName} checked in ${lateMinutes} minute(s) late.`,
+      href: `/attendance?date=${date}`, icon: "clock", tone: "warning"
+    }, { except: req.user.id });
+  }
 
   req.flash("success_msg", `Checked in at ${time}${lateMinutes > 0 ? ` (${lateMinutes} minutes late)` : ""}.`);
   res.redirect("/my-attendance");

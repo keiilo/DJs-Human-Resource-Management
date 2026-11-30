@@ -3,6 +3,7 @@ import { Op } from "sequelize";
 import { User, Employee, PasswordReset } from "../models/index.js";
 import { asyncHandler, parseId, paginate } from "../utils/helpers.js";
 import { openResetRequests } from "./passwordResetController.js";
+import { notifyUsers } from "../services/notify.js";
 
 const ROLES = ["admin", "staff", "employee"];
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -110,6 +111,10 @@ export const linkUserEmployee = asyncHandler(async (req, res) => {
       return res.redirect("/users");
     }
     await user.update({ employeeId: null });
+    await notifyUsers(user.id, {
+      type: "account_unlinked", title: "Employee link removed",
+      detail: "HR unlinked your account from its employee record.", href: "/profile", icon: "user", tone: "warning"
+    }, { except: req.user.id });
     req.flash("success_msg", `${user.name} is no longer linked to an employee record.`);
     return res.redirect("/users");
   }
@@ -136,6 +141,11 @@ export const linkUserEmployee = asyncHandler(async (req, res) => {
   }
 
   await user.update({ employeeId: employee.id });
+  await notifyUsers(user.id, {
+    type: "account_linked", title: "Account linked",
+    detail: `Your account is now linked to ${employee.firstName} ${employee.lastName}.`,
+    href: "/profile", icon: "user", tone: "success"
+  }, { except: req.user.id });
   req.flash("success_msg", `${user.name} is now linked to ${employee.firstName} ${employee.lastName}.`);
   res.redirect("/users");
 });
@@ -191,7 +201,12 @@ export const updateUserRole = asyncHandler(async (req, res) => {
     }
   }
 
+  const previousRole = user.role;
   await user.update({ role });
+  if (previousRole !== role) await notifyUsers(user.id, {
+    type: "role_changed", title: "Account role changed",
+    detail: `Your account role changed from ${previousRole} to ${role}.`, href: "/profile", icon: "settings", tone: "info"
+  }, { except: req.user.id });
   req.flash("success_msg", `${user.name}'s role is now ${role}.`);
   res.redirect("/users");
 });

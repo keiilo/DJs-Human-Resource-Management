@@ -7,6 +7,7 @@ import "./config/env.js"; // must stay first: loads .env before anything reads p
 import express from "express";
 import path from "path";
 import fs from "fs";
+import os from "os";
 import session from "express-session";
 import flash from "connect-flash";
 import hbs from "hbs";
@@ -29,6 +30,7 @@ const __dirname = dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const SESSION_COOKIE_NAME = "hr.sid";
 
 app.disable("x-powered-by");
 if (process.env.NODE_ENV === "production") {
@@ -41,6 +43,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.use(
   session({
+    name: SESSION_COOKIE_NAME,
     secret: process.env.SESSION_SECRET || "xianfire-hrms-dev-session-secret",
     resave: false,
     saveUninitialized: false,
@@ -99,13 +102,14 @@ hbs.registerHelper("formatTime", formatTime);
 hbs.registerHelper("formatDateTime", formatDateTime);
 hbs.registerHelper("formatMoney", formatMoney);
 hbs.registerHelper("formatNumber", formatNumber);
+hbs.registerHelper("add", (...args) => args.slice(0, -1).reduce((sum, value) => sum + Number(value || 0), 0));
 hbs.registerHelper("dash", (value) => (value === 0 ? 0 : value || "—"));
 hbs.registerHelper("json", (value) => JSON.stringify(value));
 
 // What kind of change a POST made, so the success banner can be coloured:
 // add = green, edit = blue, delete = red (views/partials/flash.xian).
 const actionKind = (path) => {
-  if (/\/(delete|reject)$/.test(path)) return "delete";
+  if (/\/(delete|reject|dismiss|delete-all)$/.test(path)) return "delete";
   if (/\/(create|approve|check-in)$/.test(path) || ["/departments", "/users", "/login", "/register"].includes(path)) return "add";
   return "edit";
 };
@@ -142,10 +146,16 @@ export default app;
 // Resolves once the server is listening and the database is ready.
 export const startServer = async (port = PORT) => {
   await syncDatabase();
+  console.log(`Database: ${process.env.DB_HOST || "localhost"}/${process.env.DB_NAME || "ERP"}`);
   console.log("✅ Connected to MySQL");
 
   return new Promise((resolve, reject) => {
     const server = app.listen(port, () => {
+      const addresses = Object.values(os.networkInterfaces())
+        .flat()
+        .filter((item) => item && item.family === "IPv4" && !item.internal)
+        .map((item) => item.address);
+      [...new Set(addresses)].forEach((address) => console.log(`LAN: http://${address}:${port}`));
       console.log(`🔥 XianFire running at http://localhost:${port}`);
       resolve(server);
     });

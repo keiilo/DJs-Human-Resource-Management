@@ -17,6 +17,7 @@ import {
   pageInfo
 } from "../utils/helpers.js";
 import { EMPLOYMENT_STATUSES, isValidDate } from "../utils/hr.js";
+import { notifyRoles } from "../services/notify.js";
 
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -80,7 +81,8 @@ export const employeeList = asyncHandler(async (req, res) => {
       { lastName: { [Op.like]: `%${q}%` } },
       { email: { [Op.like]: `%${q}%` } },
       { employeeCode: { [Op.like]: `%${q}%` } },
-      { position: { [Op.like]: `%${q}%` } }
+      { position: { [Op.like]: `%${q}%` } },
+      { department: { [Op.like]: `%${q}%` } }
     ];
   }
 
@@ -129,6 +131,15 @@ export const employeeCreate = asyncHandler(async (req, res) => {
   }
 
   const employee = await Employee.create(data);
+
+  await notifyRoles(["admin", "staff"], {
+    type: "employee_created",
+    title: "New employee added",
+    detail: `${employee.firstName} ${employee.lastName} joined ${employee.department}.`,
+    href: `/employees/${employee.id}`,
+    icon: "user",
+    tone: "success"
+  }, { except: req.user.id });
 
   req.flash("success_msg", `Employee ${employee.firstName} ${employee.lastName} was added.`);
   res.redirect(`/employees/${employee.id}`);
@@ -217,6 +228,13 @@ export const employeeDelete = asyncHandler(async (req, res) => {
   }
 
   const name = `${employee.firstName} ${employee.lastName}`;
+  const postedPayroll = await Payroll.findOne({
+    where: { employeeId: employee.id, accountingPostedAt: { [Op.ne]: null } }
+  });
+  if (postedPayroll) {
+    req.flash("error_msg", "This employee has payroll posted to Accounting and cannot be deleted. Set their status to Resigned instead.");
+    return res.redirect(`/employees/${employee.id}/edit`);
+  }
   await employee.destroy();
 
   req.flash("success_msg", `${name} and their HR records were deleted.`);

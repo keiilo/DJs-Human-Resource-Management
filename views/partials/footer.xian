@@ -46,10 +46,12 @@
       var modal = document.getElementById("confirmModal");
       var okBtn = document.getElementById("confirmOk");
       var pendingForm = null;
+      var pendingSubmitter = null;
       var lastFocus = null;
       var TONES = {
         danger: "bg-red-500 text-white hover:bg-red-400",
         success: "bg-emerald-500 text-black hover:bg-emerald-400",
+        info: "bg-blue-500 text-white hover:bg-blue-400",
         primary: "bg-yellow-400 text-black hover:bg-yellow-300"
       };
 
@@ -64,13 +66,16 @@
         });
       }
 
-      function openConfirm(form) {
+      function openConfirm(form, submitter) {
         pendingForm = form;
+        pendingSubmitter = submitter || null;
+        okBtn.disabled = false;
         lastFocus = document.activeElement;
-        document.getElementById("confirmTitle").textContent = form.getAttribute("data-confirm-title") || "Please confirm";
-        document.getElementById("confirmMessage").textContent = form.getAttribute("data-confirm");
-        okBtn.textContent = form.getAttribute("data-confirm-ok") || "Confirm";
-        okBtn.className = "rounded-xl px-5 py-2.5 text-sm font-bold " + (TONES[form.getAttribute("data-confirm-tone")] || TONES.danger);
+        var source = submitter && submitter.hasAttribute("data-confirm") ? submitter : form;
+        document.getElementById("confirmTitle").textContent = source.getAttribute("data-confirm-title") || "Please confirm";
+        document.getElementById("confirmMessage").textContent = source.getAttribute("data-confirm");
+        okBtn.textContent = source.getAttribute("data-confirm-ok") || "Confirm";
+        okBtn.className = "rounded-xl px-5 py-2.5 text-sm font-bold " + (TONES[source.getAttribute("data-confirm-tone")] || TONES.danger);
         modal.setAttribute("data-open", "");
         syncScrollLock();
         okBtn.focus();
@@ -79,6 +84,7 @@
       function closeConfirm() {
         modal.removeAttribute("data-open");
         pendingForm = null;
+        pendingSubmitter = null;
         syncScrollLock();
         if (lastFocus && lastFocus.focus) lastFocus.focus();
       }
@@ -86,15 +92,17 @@
       // Forms with data-confirm ask first. The confirmed form is sent with form.submit(), which skips this handler.
       document.addEventListener("submit", function (event) {
         var form = event.target;
-        if (!form.hasAttribute || !form.hasAttribute("data-confirm")) return;
+        var submitter = event.submitter;
+        if (!form.hasAttribute || (!form.hasAttribute("data-confirm") && !(submitter && submitter.hasAttribute("data-confirm")))) return;
         event.preventDefault();
-        openConfirm(form);
+        openConfirm(form, submitter);
       }, true);
 
       okBtn.addEventListener("click", function () {
         var form = pendingForm;
         if (!form) return;
         okBtn.disabled = true;
+        if (pendingSubmitter && pendingSubmitter.formAction) form.action = pendingSubmitter.formAction;
         HTMLFormElement.prototype.submit.call(form);
       });
       document.getElementById("confirmCancel").addEventListener("click", closeConfirm);

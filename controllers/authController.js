@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { User } from "../models/index.js";
 import { asyncHandler } from "../utils/helpers.js";
+import { notifyRoles } from "../services/notify.js";
 
 const cleanEmail = (value) => String(value || "").trim().toLowerCase();
 const cleanText = (value) => String(value ?? "").trim();
@@ -81,6 +82,15 @@ export const registerUser = asyncHandler(async (req, res) => {
     employeeId: null
   });
 
+  await notifyRoles(["admin"], {
+    type: "account_registered",
+    title: "New registered account",
+    detail: `${user.name} (${user.email}) created an account.`,
+    href: "/users",
+    icon: "user",
+    tone: "info"
+  }, { except: user.id });
+
   await startSession(req, user);
   req.flash("success_msg", "Account created. Ask HR to link your employee record.");
   res.redirect("/dashboard");
@@ -141,7 +151,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 
 export const logoutUser = (req, res) => {
   req.session.destroy(() => {
-    res.clearCookie("connect.sid");
+    res.clearCookie("hr.sid", { path: "/" });
     res.redirect("/login");
   });
 };

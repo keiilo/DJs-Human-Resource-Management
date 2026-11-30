@@ -6,6 +6,7 @@ import Attendance from "./AttendanceModel.js";
 import Leave from "./LeaveModel.js";
 import Payroll from "./PayrollModel.js";
 import PasswordReset from "./PasswordResetModel.js";
+import Notification from "./NotificationModel.js";
 
 // Accounts <-> employee records
 User.belongsTo(Employee, { foreignKey: "employeeId", as: "employee" });
@@ -33,6 +34,10 @@ Payroll.belongsTo(User, { foreignKey: "processedBy", as: "processor", onDelete: 
 User.hasMany(PasswordReset, { foreignKey: "userId", as: "passwordResets", onDelete: "CASCADE" });
 PasswordReset.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
 
+// Saved, private notifications
+User.hasMany(Notification, { foreignKey: "userId", as: "notifications", onDelete: "CASCADE" });
+Notification.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
+
 // Adds columns that exist on a model but not yet in its table (new fields on an existing table).
 const addMissingColumns = async () => {
   const queryInterface = sequelize.getQueryInterface();
@@ -59,6 +64,8 @@ export const syncDatabase = async () => {
   // Never force/alter: only creates missing tables (existing data is preserved).
   await sequelize.sync();
   await addMissingColumns();
+  const { backfillNotifications } = await import("../services/notify.js");
+  await backfillNotifications();
 };
 
-export { sequelize, User, Employee, Department, Attendance, Leave, Payroll, PasswordReset };
+export { sequelize, User, Employee, Department, Attendance, Leave, Payroll, PasswordReset, Notification };

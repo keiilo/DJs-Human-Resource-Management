@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const HR_ENV_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".env");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const HR_ENV_FILE = path.join(root, process.argv.includes("--solo") ? ".env.solo" : ".env");
 
 const parseEnv = (text) => {
   const values = {};

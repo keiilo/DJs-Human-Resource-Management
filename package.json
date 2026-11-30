@@ -14,6 +14,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
+    "dev:solo": "nodemon index.js --solo",
+    "check:lan": "node check-connection.js",
     "xian": "nodemon index.js",
     "migrate": "node migrate.js",
     "create:model": "node create.js model",

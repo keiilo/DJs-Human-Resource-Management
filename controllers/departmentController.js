@@ -25,13 +25,15 @@ export const departmentList = asyncHandler(async (req, res) => {
     attributes: ["id", "firstName", "lastName", "department", "position"],
     order: [["lastName", "ASC"]]
   });
+  const departmentRows = departments.map((d) => ({
+    ...d.toJSON(), employeeCount: countMap.get(d.name) || 0
+  }));
+  const { rows, pagination } = paginate(req, departmentRows);
 
   res.render("departments", {
     title: "Departments | DJs HRMS",
-    departments: departments.map((d) => ({
-      ...d.toJSON(),
-      employeeCount: countMap.get(d.name) || 0
-    })),
+    departments: rows,
+    pagination,
     employees: employees.map((e) => e.toJSON())
   });
 });
