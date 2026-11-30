@@ -1,4 +1,4 @@
-import { sequelize } from "./db.js";
+import { sequelize, ensureDatabase } from "./db.js";
 import User from "./userModel.js";
 import Employee from "./EmployeeModel.js";
 import Department from "./DepartmentModel.js";
@@ -60,10 +60,13 @@ const addMissingColumns = async () => {
 };
 
 export const syncDatabase = async () => {
+  await ensureDatabase();
   await sequelize.authenticate();
   // Never force/alter: only creates missing tables (existing data is preserved).
   await sequelize.sync();
   await addMissingColumns();
+  const { seedDefaults } = await import("./seed.js");
+  await seedDefaults();
   const { backfillNotifications } = await import("../services/notify.js");
   await backfillNotifications();
 };

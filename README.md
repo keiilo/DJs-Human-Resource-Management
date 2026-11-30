@@ -78,7 +78,26 @@ npm install
    npm run dev
    ```
 
-5. Open <http://localhost:3000> and sign in with the administrator account.
+5. Open <http://localhost:3000> and sign in with one of the default accounts below.
+
+### Default accounts
+
+The first start creates the database (if it does not exist), the standard departments and one
+account for each role, so the system can be checked right away:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@djshrms.com` | `Admin@2026` |
+| Staff (HR) | `staff@djshrms.com` | `Staff@2026` |
+| Employee | `employee@djshrms.com` | `Employee@2026` |
+
+The employee account is linked to the employee record **Juan Dela Cruz** (`EMP-0001` on a new
+database), so its dashboard, attendance, leave and payslip pages work. Existing accounts and
+passwords are never changed. For real use, change these passwords or set `DEFAULT_ACCOUNTS=false`
+in `.env`.
+
+With the default accounts, steps 2 and 3 are optional: `npm run dev` alone works on a default
+MySQL (user `root`, no password).
 
 ## Configuration
 
@@ -95,6 +114,7 @@ Settings are read from `.env` in the project folder. Values already set in the s
 | `DB_PASS` | *(empty)* | MySQL password |
 | `HR_REST_DAYS` | `0` | Rest days, comma list from `0` (Sunday) to `6` (Saturday) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | *(empty)* | First administrator for `npm run migrate` |
+| `DEFAULT_ACCOUNTS` | `true` | `false` stops creating the default admin, staff and employee accounts |
 
 Never commit `.env`; it is listed in `.gitignore`.
 
