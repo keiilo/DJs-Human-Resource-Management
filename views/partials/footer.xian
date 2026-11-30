@@ -102,7 +102,17 @@
         var form = pendingForm;
         if (!form) return;
         okBtn.disabled = true;
-        if (pendingSubmitter && pendingSubmitter.formAction) form.action = pendingSubmitter.formAction;
+        // Only a button with its own formaction changes the target. (button.formAction returns the
+        // page URL when the attribute is missing, which would send the form to the wrong route.)
+        if (pendingSubmitter && pendingSubmitter.hasAttribute("formaction")) form.action = pendingSubmitter.formAction;
+        // form.submit() drops the clicked button's name/value, so pass it on as a hidden field.
+        if (pendingSubmitter && pendingSubmitter.name) {
+          var carry = document.createElement("input");
+          carry.type = "hidden";
+          carry.name = pendingSubmitter.name;
+          carry.value = pendingSubmitter.value;
+          form.appendChild(carry);
+        }
         HTMLFormElement.prototype.submit.call(form);
       });
       document.getElementById("confirmCancel").addEventListener("click", closeConfirm);
