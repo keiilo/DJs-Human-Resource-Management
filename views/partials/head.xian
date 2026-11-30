@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{#if title}}{{title}}{{else}}DJs HRMS{{/if}}</title>
   <link rel="icon" type="image/svg+xml" href="/images/djs-logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/djs-logo-32.png">
+  <link rel="icon" sizes="any" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0F0F0F">
+  <meta name="description" content="DJs HRMS: employees, attendance, leave, payroll and reports for DJ's FoodHub.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DJs HRMS">
+  <meta property="og:title" content="{{#if title}}{{title}}{{else}}DJs HRMS{{/if}}">
+  <meta property="og:description" content="Human Resource Management System of DJ's FoodHub.">
+  <meta property="og:image" content="{{siteUrl}}/images/djs-logo-512.png">
+  <meta property="og:url" content="{{siteUrl}}{{currentPath}}">
   <script>
     (function () {
       try {

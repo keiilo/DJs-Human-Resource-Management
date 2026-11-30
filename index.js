@@ -40,6 +40,11 @@ if (process.env.NODE_ENV === "production") {
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
+// Full address of this site (for the link-preview image); https behind Nginx via trust proxy.
+app.use((req, res, next) => {
+  res.locals.siteUrl = `${req.protocol}://${req.get("host")}`;
+  next();
+});
 
 app.use(
   session({
