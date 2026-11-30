@@ -165,9 +165,10 @@ export const startServer = async (port = PORT) => {
   });
 };
 
-// Auto-start only when executed directly (node index.js).
-const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+// Auto-start only when executed directly (node index.js), or as the script pm2 runs
+// (pm2 starts its own wrapper, so argv[1] is not index.js there; it passes pm_exec_path instead).
+const runsAsMain = (file) => Boolean(file) && import.meta.url === pathToFileURL(path.resolve(file)).href;
+const isDirectRun = runsAsMain(process.argv[1]) || runsAsMain(process.env.pm_exec_path);
 
 if (isDirectRun && !process.env.XIAN_ELECTRON) {
   startServer().catch((err) => {

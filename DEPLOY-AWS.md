@@ -87,7 +87,7 @@ is set up (section 9).
 ## 6. Start the app with pm2
 
 ```bash
-pm2 start index.js --name hrms
+pm2 start npm --name hrms -- start
 pm2 logs hrms --lines 20
 ```
 
